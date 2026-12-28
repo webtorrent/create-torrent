@@ -90,8 +90,9 @@ If `announceList` is omitted, the following trackers will be included automatica
 Trackers that start with `wss://` are for WebRTC peers. See
 [WebTorrent](https://webtorrent.io) to learn more.
 
-`callback` is called with an error and a Buffer of the torrent data. It is up to you to
-save it to a file if that's what you want to do.
+On success, `callback` receives `null` and a Buffer of torrent data that you can save to a file.
+If two files have the same path in the torrent, `callback` receives an error. Files in
+different folders can share a name.
 
 **Note:** Every torrent is required to have a name. If one is not explicitly provided
 through `opts.name`, one will be determined automatically using the following logic:
