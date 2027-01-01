@@ -163,6 +163,54 @@ test('set file names with `fullPath` property', t => {
   })
 })
 
+test('reject duplicate file names before hashing', t => {
+  t.plan(3)
+
+  const buf1 = Buffer.from('buf1')
+  const buf2 = Buffer.from('buf2')
+  buf1.name = buf2.name = 'file.txt'
+
+  let hashed = false
+  createTorrent([buf1, buf2], { onProgress: () => { hashed = true } }, (err, torrent) => {
+    t.ok(err instanceof Error)
+    t.equal(torrent, undefined)
+    t.notOk(hashed)
+  })
+})
+
+test('reject duplicate paths after removing the leading slash and common folder', t => {
+  t.plan(2)
+
+  const buf1 = Buffer.from('buf1')
+  const buf2 = Buffer.from('buf2')
+  buf1.fullPath = '/root/docs/file.txt'
+  buf2.fullPath = 'root/docs/file.txt'
+
+  createTorrent([buf1, buf2], (err, torrent) => {
+    t.equal(err && err.message, 'Duplicate file path: docs/file.txt')
+    t.equal(torrent, undefined)
+  })
+})
+
+test('allow the same file name in different folders', t => {
+  t.plan(1)
+
+  const buf1 = Buffer.from('buf1')
+  const buf2 = Buffer.from('buf2')
+  buf1.name = buf2.name = 'file.txt'
+  buf1.fullPath = '/root/a/file.txt'
+  buf2.fullPath = '/root/b/file.txt'
+
+  createTorrent([buf1, buf2], async (err, torrent) => {
+    if (err) return t.fail(err)
+    const parsedTorrent = await parseTorrent(torrent)
+    t.deepEqual(parsedTorrent.files.map(file => file.path), [
+      path.join('root', 'a', 'file.txt'),
+      path.join('root', 'b', 'file.txt')
+    ])
+  })
+})
+
 test('implicit torrent name from file name with slashes in it', t => {
   t.plan(5)
 

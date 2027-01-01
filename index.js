@@ -203,6 +203,14 @@ function _parseInput (input, opts, cb) {
     }), (err, files) => {
       if (err) return cb(err)
       files = files.flat()
+
+      const paths = new Set()
+      for (const file of files) {
+        const path = file.path.join('/')
+        if (paths.has(path)) return cb(new Error(`Duplicate file path: ${path}`))
+        paths.add(path)
+      }
+
       cb(null, files, isSingleFileTorrent)
     })
   }
